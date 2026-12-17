@@ -8,8 +8,11 @@
 
   if (header) {
     // The header's own minimum height is this property, so each measurement is taken against the stylesheet's
-    // value: taken on top of the last measurement, it could only ever grow.
+    // value: taken on top of the last measurement, it could only ever grow. While the front page shows, the
+    // header is hidden with the site and has no height to measure, so the last measurement stays: the bar
+    // across the top of the front page is sized by it too.
     var setHeaderHeight = function () {
+      if (!header.offsetHeight) return;
       var rootStyle = document.documentElement.style;
       rootStyle.removeProperty('--header-h');
       rootStyle.setProperty('--header-h', header.offsetHeight + 'px');

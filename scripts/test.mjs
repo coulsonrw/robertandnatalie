@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import vm from 'node:vm';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { numberWords, ordinalWords, yearWords, zonedParts, clockLabel, formalDateLines, formalTimeLine } from './lib/format.mjs';
@@ -599,13 +600,40 @@ test('Safari (17 Dec 2026): site.js waits for the stylesheets before it measures
     const tags = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/g)];
     assert.equal(tags[0]?.[1], '/js/site.js', `${file}: site.js is the first script file`);
     assert.doesNotMatch(tags[0][0], /\bdefer\b|\basync\b|type="module"/, `${file}: WebKit runs a deferred script before the stylesheets have loaded`);
-    assert.ok(tags[0].index > html.lastIndexOf('</footer>'), `${file}: site.js follows the content it measures`);
-    for (const tag of tags.slice(1)) assert.match(tag[0], /\bdefer\b/, `${file}: ${tag[1]} is deferred, so it runs after site.js`);
-    assert.ok(html.indexOf('<link rel="stylesheet"') < tags[0].index, `${file}: the stylesheets come first`);
+    const after = html.slice(tags[0].index).replace(/<script\b[^>]*><\/script>/g, '').replace(/\s+/g, '');
+    assert.equal(after, '</body></html>', `${file}: only scripts follow site.js, so the page it measures is all there`);
+    const sheets = [...html.matchAll(/<link rel="stylesheet"/g)];
+    assert.ok(sheets.length > 0 && sheets.at(-1).index < html.indexOf('</head>'), `${file}: every stylesheet is in the head, where it holds the script back`);
   }
   fs.rmSync(b.tmp, { recursive: true, force: true });
-  const siteJs = fs.readFileSync(path.join(ROOT, 'src', 'js', 'site.js'), 'utf8');
-  assert.match(siteJs, /removeProperty\('--header-h'\);\s*rootStyle\.setProperty\('--header-h', header\.offsetHeight \+ 'px'\)/, 'each measurement of the header starts from the stylesheet value, not from the last measurement');
+});
+
+test('Header height (17 Dec 2026): a resize neither grows the header nor measures it while it is hidden', () => {
+  // The header as the stylesheet lays it out: as tall as --header-h (68px until the script sets it) plus its 1px
+  // rule, and with no height at all while the front page hides the site.
+  const inline = new Map();
+  let hidden = false;
+  const header = { get offsetHeight() { return hidden ? 0 : parseFloat(inline.get('--header-h') ?? '68') + 1; } };
+  const listeners = [];
+  const document = {
+    documentElement: { style: { setProperty: (name, value) => inline.set(name, value), removeProperty: (name) => inline.delete(name) } },
+    querySelector: (selector) => (selector === '.site-header' ? header : null),
+    getElementById: () => null,
+    addEventListener() {},
+  };
+  const window = { addEventListener: (type, listener) => { if (type === 'resize') listeners.push(listener); } };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src', 'js', 'site.js'), 'utf8'), { document, window });
+  const resize = () => listeners.forEach((listener) => listener());
+
+  assert.equal(inline.get('--header-h'), '69px', 'measured once as the script starts');
+  for (let i = 0; i < 20; i += 1) resize();
+  assert.equal(inline.get('--header-h'), '69px', 'twenty resizes leave the header as tall as it was');
+  hidden = true;
+  resize();
+  assert.equal(inline.get('--header-h'), '69px', 'a resize on the front page keeps the last measurement');
+  hidden = false;
+  resize();
+  assert.equal(inline.get('--header-h'), '69px', 'and it is measured again once the site shows');
 });
 
 test('Programs (Rob, 17 Dec 2026): the block validates, and its renditions ship only while it is published', () => {
