@@ -1,9 +1,10 @@
 ---
 title: Front page
 updated: 2026-12-17
-verified_against: 8148affc09f39a4629409ee63ca2ac865653647d
+verified_against: 8b1db9258f89e8ef16b4bbbaf33e39d4910c7fde
 related:
   - scripts/templates/index.mjs
+  - scripts/templates/layout.mjs
   - src/js/site.js
   - src/styles/site.css
   - scripts/programs.mjs
@@ -33,6 +34,7 @@ On 17 December 2026 Rob asked for the two programs to be shown prominently when 
 - Entering the site pushes a history entry (`{ rn: 'site' }`). Back returns to the programs, Forward re-enters, and a reload stays where the guest was. Nothing is kept in `sessionStorage` any more.
 - A fragment that names an element on the page (`/#details`) opens the site. `/?envelope=1` forces the front page.
 - Without JavaScript the programs sit at the top of the page, above the site. The top bar and the envelope are hidden.
+- `site.js` measures the header (`--header-h`) and the envelope (`sizeEnvelopeCard()`) as it starts. It is the last thing in the body and is not deferred (`scripts/templates/layout.mjs`), so every browser holds it until the stylesheets have loaded.
 
 ## Layout
 
@@ -53,5 +55,7 @@ On 17 December 2026 Rob asked for the two programs to be shown prominently when 
 - `programs.approval.state` is `draft`. The captions, alternative text and text versions were written from the artwork and wait for the owners. Do not approve them on the owners' behalf.
 - The wedding program's text version lists a 2:00 p.m. buffet. The Details test that guards against the superseded 2:00 and 4:00 start times leaves the program text versions out of its search for that reason.
 - The wedding program calls the ceremony venue "St. Francis on the Point Church, at the Chapel"; the site says "Saint Francis Chapel". The artwork is shown as supplied. Nobody has ruled on which is right.
-- Before `site.js` runs, the browser paints the site and not the front page, because the script is what shows the front page. On a slow connection the deferred script waits behind the Our Story preloads, so the site can show for a few seconds first. The old envelope page behaved the same way. Rob asked for the preloads and the page shell to be left alone in this change.
+- Do not put `defer`, `async` or `type="module"` on `site.js`. Safari runs a deferred script before the stylesheets have loaded ([WebKit bug 209261](https://bugs.webkit.org/show_bug.cgi?id=209261)). While `site.js` was deferred, about one first visit in three in WebKit 26 and 27 measured an unstyled page: the bar at the top of the front page and the site header came out 240px tall, and the invitation sat above the corner envelope. A reload put it right. The script had been deferred since the site was rebuilt in September 2026. `npm test` guards the script tag. This was measured in Playwright's WebKit builds; no iPhone or Mac was available to confirm it on a device.
+- `--header-h` is also the header's own minimum height, so `setHeaderHeight()` removes the property before it measures. Without that, every window resize made the header 1px taller, in every browser.
+- Before `site.js` runs, the browser paints the site and not the front page, because the script is what shows the front page. On a slow connection the script waits behind the Our Story preloads, so the site can show for a few seconds first. The old envelope page behaved the same way. Rob asked for the preloads to be left alone.
 - `npm run proofs` and `npm run audit` still script the old flow (click `#seal`, then "Continue to the website") and fail at that first click. Neither is part of CI. The images in `docs/proofs/` and `docs/evidence/` still show the old envelope page.
