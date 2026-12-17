@@ -7,8 +7,12 @@
   var menu = nav && nav.querySelector('.nav-menu');
 
   if (header) {
+    // The header's own minimum height is this property, so each measurement is taken against the stylesheet's
+    // value: taken on top of the last measurement, it could only ever grow.
     var setHeaderHeight = function () {
-      document.documentElement.style.setProperty('--header-h', header.offsetHeight + 'px');
+      var rootStyle = document.documentElement.style;
+      rootStyle.removeProperty('--header-h');
+      rootStyle.setProperty('--header-h', header.offsetHeight + 'px');
     };
     setHeaderHeight();
     window.addEventListener('resize', setHeaderHeight);

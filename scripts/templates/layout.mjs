@@ -121,6 +121,10 @@ export function footer({ view }) {
 </footer>`;
 }
 
+// site.js is deliberately not deferred. It measures the header and the envelope as it starts, and WebKit (Safari,
+// and every browser on an iPhone) runs a deferred script without waiting for the stylesheets
+// (https://bugs.webkit.org/show_bug.cgi?id=209261), so the measurements were of an unstyled page. As the last
+// thing in the body it holds nothing up, and the deferred scripts after it cannot run until it has.
 export function shell({ view, title, description, bodyClass = '', bodyAttrs = '', htmlAttrs = '', headExtra = '', body, scripts = [], stylesheets = [], canonicalPath = null }) {
   const p = view.basePath;
   const fullTitle = title ? `${title} — ${view.couple.displayName}` : `${view.couple.displayName} — ${view.longDate} — ${view.wedding.destination}`;
@@ -149,7 +153,7 @@ ${headExtra}
 <a class="skip-link" href="#main">Skip to content</a>
 ${SVG_SPRITE}
 ${body}
-<script src="${p}/js/site.js" defer></script>
+<script src="${p}/js/site.js"></script>
 ${scripts.map((s) => `<script src="${p}${s}" defer></script>`).join('\n')}
 </body>
 </html>

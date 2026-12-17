@@ -592,6 +592,22 @@ test('Front page (Rob, 17 Dec 2026): both programs and the corner envelope lead 
   fs.rmSync(o.tmp, { recursive: true, force: true });
 });
 
+test('Safari (17 Dec 2026): site.js waits for the stylesheets before it measures the page', () => {
+  const b = buildWith(readConfig(), { preview: false }); b.run();
+  for (const file of ['index.html', 'celebration.html', 'rsvp.html', 'privacy.html', '404.html']) {
+    const html = b.read(file);
+    const tags = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/g)];
+    assert.equal(tags[0]?.[1], '/js/site.js', `${file}: site.js is the first script file`);
+    assert.doesNotMatch(tags[0][0], /\bdefer\b|\basync\b|type="module"/, `${file}: WebKit runs a deferred script before the stylesheets have loaded`);
+    assert.ok(tags[0].index > html.lastIndexOf('</footer>'), `${file}: site.js follows the content it measures`);
+    for (const tag of tags.slice(1)) assert.match(tag[0], /\bdefer\b/, `${file}: ${tag[1]} is deferred, so it runs after site.js`);
+    assert.ok(html.indexOf('<link rel="stylesheet"') < tags[0].index, `${file}: the stylesheets come first`);
+  }
+  fs.rmSync(b.tmp, { recursive: true, force: true });
+  const siteJs = fs.readFileSync(path.join(ROOT, 'src', 'js', 'site.js'), 'utf8');
+  assert.match(siteJs, /removeProperty\('--header-h'\);\s*rootStyle\.setProperty\('--header-h', header\.offsetHeight \+ 'px'\)/, 'each measurement of the header starts from the stylesheet value, not from the last measurement');
+});
+
 test('Programs (Rob, 17 Dec 2026): the block validates, and its renditions ship only while it is published', () => {
   const renditions = (id) => [...[480, 720, 960, 1200].map((w) => `img/programs/${id}-${w}.webp`), `img/programs/${id}-960.jpg`];
   const b = buildWith(readConfig(), { preview: false }); b.run();
