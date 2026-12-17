@@ -122,7 +122,7 @@ export function footer({ view }) {
 }
 
 // site.js is deliberately not deferred. It measures the header and the envelope as it starts, and WebKit (Safari,
-// and every browser on an iPhone) runs a deferred script without waiting for the stylesheets
+// and the iPhone browsers built on it) runs a deferred script without waiting for the stylesheets
 // (https://bugs.webkit.org/show_bug.cgi?id=209261), so the measurements were of an unstyled page. As the last
 // thing in the body it holds nothing up, and the deferred scripts after it cannot run until it has.
 export function shell({ view, title, description, bodyClass = '', bodyAttrs = '', htmlAttrs = '', headExtra = '', body, scripts = [], stylesheets = [], canonicalPath = null }) {
