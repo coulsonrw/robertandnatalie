@@ -56,6 +56,176 @@
       "note": "Wording matches the PRD \u00a706 content master. Capitalisation follows the approved invitation artwork (A2: 'With Joy and Gratitude, request the pleasure of Your Company for their Wedding'), which the PRD makes the visual authority; the PRD text shows the same words in lower case. Owner to confirm the capitalisation; the build blocks any change to the words themselves."
     }
   },
+  "programs": {
+    "enabled": true,
+    "items": [
+      {
+        "id": "pre-wedding-dinner",
+        "title": "Pre-Wedding Dinner",
+        "date": "2026-12-18",
+        "alt": "Invitation to the pre-wedding dinner with Robert and Natalie on Friday, December 18, 2026, at seven o\u2019clock in the evening, at Sunset Pointe at Fly Creek Marina in Fairhope, Alabama.",
+        "transcript": [
+          {
+            "lines": [
+              "Please join us",
+              "for an evening with",
+              "Robert and Natalie"
+            ]
+          },
+          {
+            "lines": [
+              "Pre-Wedding Dinner",
+              "Friday \u00b7 December 18, 2026",
+              "Seven o\u2019clock in the evening"
+            ]
+          },
+          {
+            "heading": "The Venue",
+            "lines": [
+              "Sunset Pointe",
+              "at Fly Creek Marina",
+              "831 North Section Street \u00b7 Fairhope, Alabama"
+            ]
+          },
+          {
+            "heading": "Before We Say \u201cI Do\u201d",
+            "lines": [
+              "Before our wedding day, we would love to gather with you for a relaxed evening of good food, easy conversation, and the company of those who mean the most to us."
+            ]
+          },
+          {
+            "heading": "A Taste of the Eastern Shore",
+            "lines": [
+              "Fresh local seafood and seasonal produce, with sunset views over Mobile Bay."
+            ]
+          },
+          {
+            "lines": [
+              "Dress code \u00b7 Casual"
+            ]
+          },
+          {
+            "lines": [
+              "We can\u2019t wait to celebrate with you."
+            ]
+          },
+          {
+            "lines": [
+              "Where the ancient Moeli waters meet",
+              "the Bahia Del Espiritu Santo"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "wedding-program",
+        "title": "Wedding Program",
+        "date": "2026-12-19",
+        "alt": "Wedding program for Robert and Natalie on Saturday, December 19, 2026, in Point Clear, Alabama: the ceremony at St. Francis on the Point Church, then the reception at the Grand Hotel.",
+        "transcript": [
+          {
+            "lines": [
+              "Welcome to",
+              "the wedding of",
+              "Robert and Natalie"
+            ]
+          },
+          {
+            "lines": [
+              "Wedding Program",
+              "Point Clear, Alabama",
+              "Saturday \u00b7 December 19, 2026"
+            ]
+          },
+          {
+            "heading": "The Ceremony",
+            "lines": [
+              "St. Francis on the Point Church",
+              "At the Chapel \u00b7 Point Clear, Alabama"
+            ],
+            "schedule": [
+              {
+                "time": "11:30 a.m.",
+                "title": "Prelude",
+                "text": "A gentle overture as guests gather in the chapel."
+              },
+              {
+                "time": "12:00 p.m.",
+                "title": "The Wedding Ceremony",
+                "text": "The exchange of vows and the blessing of our marriage."
+              },
+              {
+                "time": "12:30 p.m.",
+                "title": "Postlude and Family Portraits",
+                "text": "An interlude for photographs."
+              }
+            ]
+          },
+          {
+            "heading": "The Reception",
+            "lines": [
+              "The Grand Hotel \u00b7 Point Clear, Alabama",
+              "At the Beachside Room"
+            ],
+            "schedule": [
+              {
+                "time": "1:00 p.m.",
+                "title": "Cocktail Hour",
+                "text": "Drinks and hors d\u2019oeuvres."
+              },
+              {
+                "time": "1:45 p.m.",
+                "title": "Grand Introduction and First Dance",
+                "text": "A joyful welcome and our first dance as husband and wife."
+              },
+              {
+                "time": "2:00 p.m.",
+                "title": "Buffet Opens",
+                "text": "Guests are invited to dine and share in our celebration."
+              },
+              {
+                "time": "2:30 p.m.",
+                "title": "Toast and Speeches",
+                "text": "Words of love, gratitude, and good wishes shared over lunch."
+              },
+              {
+                "time": "2:50 p.m.",
+                "title": "Cake Cutting",
+                "text": "A sweet moment."
+              },
+              {
+                "time": "3:10 p.m.",
+                "title": "A Special Dance",
+                "text": "A memorable moment on the dance floor."
+              },
+              {
+                "time": "3:20 p.m.",
+                "title": "The Bouquet Toss and the Dance Floor Opening",
+                "text": "The music continues; all are invited to dance."
+              },
+              {
+                "time": "5:00 p.m.",
+                "title": "Reception Concludes",
+                "text": "With heartfelt thanks for sharing in our wedding day."
+              }
+            ]
+          },
+          {
+            "lines": [
+              "Colossians 3:14"
+            ]
+          }
+        ]
+      }
+    ],
+    "approval": {
+      "state": "draft",
+      "owner": "Robert / Natalie",
+      "source": "Artwork: the two PDFs Rob supplied on 17 December 2026 (assets A3 and A4). Placement: Rob, 17 December 2026: display the two programs prominently on the front page, make a click on either one lead to the main part of the website, and make the envelope a smaller hover-and-click control in the lower right-hand corner.",
+      "reviewed": "2026-12-17",
+      "note": "The artwork is published as supplied. The captions, alternative text and text version were drafted by the implementation team; the text version follows the artwork line by line, with clock times in the site style (11:30 a.m.). The wedding program names the ceremony venue St. Francis on the Point Church, at the Chapel, where the site says Saint Francis Chapel; the artwork is not altered. Owner confirmation of the drafted wording is still required."
+    }
+  },
   "events": [
     {
       "id": "ceremony",

@@ -556,6 +556,37 @@ test('IMP-15: only airports with their own non-pending approval are published, e
   fs.rmSync(b.tmp, { recursive: true, force: true });
 });
 
+test('Programs (Rob, 17 Dec 2026): the block validates, and its renditions ship only while it is published', () => {
+  const renditions = (id) => [...[480, 720, 960, 1200].map((w) => `img/programs/${id}-${w}.webp`), `img/programs/${id}-960.jpg`];
+  const b = buildWith(readConfig(), { preview: false }); b.run();
+  for (const id of ['pre-wedding-dinner', 'wedding-program']) for (const f of renditions(id)) assert.ok(b.exists(f), `${f} is published`);
+  assert.ok(!b.exists('img/programs/manifest.json') && !fs.readdirSync(path.join(b.dist, 'img', 'programs')).some((f) => f.endsWith('.pdf')), 'the PDFs and the manifest stay in assets/');
+  fs.rmSync(b.tmp, { recursive: true, force: true });
+
+  const unpublished = { 'enabled is false': (c) => { c.programs.enabled = false; }, 'approval is pending': (c) => { c.programs.approval.state = 'pending'; }, 'the block is absent': (c) => { delete c.programs; } };
+  for (const [when, change] of Object.entries(unpublished)) {
+    const cfg = readConfig(); change(cfg);
+    const o = buildWith(cfg, { preview: false }); o.run();
+    assert.ok(!o.exists('img/programs'), `no renditions are published when ${when}`);
+    fs.rmSync(o.tmp, { recursive: true, force: true });
+  }
+
+  const refused = [
+    [(c) => { c.programs.items[1].transcript[2].schedule[0].time = '11:30 AM'; }, /schedule time "11:30 AM" must read like "11:30 a\.m\."/],
+    [(c) => { delete c.programs.items[0].transcript; }, /programs\.items\[pre-wedding-dinner\]: transcript is required/],
+    [(c) => { c.programs.items[0].alt = ' '; }, /programs\.items\[pre-wedding-dinner\]: alt is required/],
+    [(c) => { c.programs.items[0].id = 'no-such-program'; }, /programs\.items\[no-such-program\]: no renditions in assets\/programs\/manifest\.json/],
+    [(c) => { c.programs.items[1].id = c.programs.items[0].id; }, /duplicate id/],
+    [(c) => { delete c.programs.approval; }, /programs: an approval block is required/],
+  ];
+  for (const [change, message] of refused) {
+    const cfg = readConfig(); change(cfg);
+    const x = buildWith(cfg, { preview: false });
+    assert.throws(() => x.run(), message);
+    fs.rmSync(x.tmp, { recursive: true, force: true });
+  }
+});
+
 test('IMP-13: the image pipeline writes metadata-free derivatives at each width without upscaling (skipped without Chromium)', async (t) => {
   let chromiumAvailable = true;
   try { const { chromium } = await import('playwright'); const br = await chromium.launch(); await br.close(); } catch { chromiumAvailable = false; }

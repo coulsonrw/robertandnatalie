@@ -19,6 +19,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = process.env.DIST_DIR ? path.resolve(process.env.DIST_DIR) : path.join(ROOT, 'dist');
 const CONFIG_PATH = process.env.SITE_CONFIG ? path.resolve(process.env.SITE_CONFIG) : path.join(ROOT, 'content', 'site.config.json');
 const STORY_DERIVATIVES = process.env.STORY_DERIVATIVES_DIR ? path.resolve(process.env.STORY_DERIVATIVES_DIR) : path.join(ROOT, 'assets', 'story', 'derivatives');
+const PROGRAMS_MANIFEST = path.join(ROOT, 'assets', 'programs', 'manifest.json');
+const PROGRAM_RENDITIONS = path.join(ROOT, 'src', 'img', 'programs');
 const PREVIEW_BUILD = process.env.SITE_PREVIEW !== '0'; // deploy.yml sets SITE_PREVIEW=0 so previews never reach the public site
 const args = new Set(process.argv.slice(2));
 const CHECK_ONLY = args.has('--check');
@@ -168,6 +170,7 @@ function validate(c) {
     if (!a.approval) fail(`${t}: an approval block is required; each airport is published only when its own approval is not pending (audit IMP-15)`);
   }
   validateDetails(c);
+  validatePrograms(c);
   validateStory(c);
   if (c.contact?.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.contact.email)) fail('contact.email does not look like an email address');
   if (!Number.isInteger(c.privacy?.retentionDaysAfterWedding)) fail('privacy.retentionDaysAfterWedding must be an integer');
@@ -268,6 +271,66 @@ function detailsView(c, events, contact) {
     card('contact', 'Contact Us', 'd-mail', contactCard),
   ];
   return { heading: d.heading, glance, cards, tbdCount: cards.filter((x) => x.tbd).length };
+}
+
+// The programs on the front page (Rob, 17 Dec 2026). Each item is owner-supplied artwork: a PDF in
+// assets/programs/ whose renditions and manifest come from `npm run programs`. The artwork is an image of
+// text, so every item carries a text version as well (PRD HOME-01, NFR-01); its clock times use the site's
+// one clock style (Rob, Q13).
+let programManifestCache;
+function programManifest() {
+  if (programManifestCache === undefined) programManifestCache = fs.existsSync(PROGRAMS_MANIFEST) ? JSON.parse(fs.readFileSync(PROGRAMS_MANIFEST, 'utf8')) : null;
+  return programManifestCache;
+}
+function programsPublished(c) { return !!(c.programs && c.programs.enabled && isPublished(c.programs)); }
+function validatePrograms(c) {
+  const p = c.programs;
+  if (!p) return;
+  if (typeof p.enabled !== 'boolean') fail('programs.enabled must be true or false');
+  if (!p.approval) fail('programs: an approval block is required');
+  if (!Array.isArray(p.items) || !p.items.length) { fail('programs.items must list at least one program'); return; }
+  const text = (v) => typeof v === 'string' && v.trim() !== '';
+  const seen = new Set();
+  for (const it of p.items) {
+    const t = `programs.items[${it.id ?? '?'}]`;
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(it.id ?? '')) { fail(`${t}: id must be lower-case words joined by hyphens (the file name of its PDF in assets/programs/)`); continue; }
+    if (seen.has(it.id)) fail(`${t}: duplicate id`);
+    seen.add(it.id);
+    for (const k of ['title', 'alt']) if (!text(it[k])) fail(`${t}: ${k} is required`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(it.date ?? '')) fail(`${t}: date must be YYYY-MM-DD`);
+    if (!Array.isArray(it.transcript) || !it.transcript.length) fail(`${t}: transcript is required; the artwork is an image of text and needs a text version (PRD HOME-01, NFR-01)`);
+    else it.transcript.forEach((b, i) => {
+      const where = `${t}.transcript[${i}]`;
+      if (b.heading != null && !text(b.heading)) fail(`${where}: heading must be text`);
+      if (b.lines != null && (!Array.isArray(b.lines) || !b.lines.length || !b.lines.every(text))) fail(`${where}: lines must be a list of text lines`);
+      if (b.schedule != null && (!Array.isArray(b.schedule) || !b.schedule.length)) fail(`${where}: schedule must be a list of rows`);
+      else for (const row of b.schedule ?? []) {
+        if (!/^\d{1,2}:\d{2} [ap]\.m\.$/.test(row.time ?? '')) fail(`${where}: schedule time "${row.time}" must read like "11:30 a.m." (one clock style across the site)`);
+        if (!text(row.title)) fail(`${where}: every schedule row needs a title`);
+        if (row.text != null && !text(row.text)) fail(`${where}: schedule text must be text`);
+      }
+      if (!b.lines && !b.schedule) fail(`${where}: needs lines or a schedule`);
+    });
+    const d = programManifest()?.programs?.[it.id];
+    if (!d?.sizes?.length || !d.fallback) fail(`${t}: no renditions in assets/programs/manifest.json; add assets/programs/${it.id}.pdf and run npm run programs`);
+    else for (const f of [...d.sizes.map((s) => s.webp), d.fallback.jpg]) if (!fs.existsSync(path.join(PROGRAM_RENDITIONS, f))) fail(`${t}: rendition ${f} is missing from src/img/programs/; run npm run programs`);
+  }
+}
+function programsView(c) {
+  if (!programsPublished(c)) return null;
+  return c.programs.items.map((it) => {
+    const d = programManifest().programs[it.id];
+    return {
+      id: it.id,
+      title: it.title,
+      date: it.date,
+      dateLabel: longDate(zonedParts(`${it.date}T12:00:00Z`, c.wedding.timezone)),
+      alt: it.alt,
+      transcript: it.transcript,
+      sizes: d.sizes.map((s) => ({ w: s.w, h: s.h, file: s.webp })),
+      fallback: { w: d.fallback.w, h: d.fallback.h, file: d.fallback.jpg },
+    };
+  });
 }
 
 let storyManifestCache;
@@ -507,6 +570,7 @@ function buildView(c) {
     couple: c.couple,
     wedding: { ...c.wedding, destinationShort },
     invitation: { requestLines: c.invitation.requestLines.map(sub) },
+    programs: programsView(c),
     formalDateLines: formalDateLines(weddingParts),
     longDate: longDate(weddingParts),
     events,
@@ -576,6 +640,8 @@ function emit(c, view) {
   }
 
   for (const dir of ['styles', 'js', 'img', 'fonts']) copyDir(path.join(ROOT, 'src', dir), path.join(DIST, dir));
+  // Program renditions are published only with the programs themselves.
+  if (!view.programs) fs.rmSync(path.join(DIST, 'img', 'programs'), { recursive: true, force: true });
   if (view.story.published) {
     // Only the derivatives of published images are copied; originals and manifest never are.
     fs.mkdirSync(path.join(DIST, 'img', 'story'), { recursive: true });
