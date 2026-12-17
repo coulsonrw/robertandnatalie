@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { zonedParts, clockLabel, longDate, formalDateLines, formalTimeLine, timeZoneLabel } from './lib/format.mjs';
 import { buildIcs } from './lib/ics.mjs';
 import { mapsLinks } from './lib/html.mjs';
-import { renderIndex, renderCelebration, renderStoryPreview } from './templates/index.mjs';
+import { renderIndex, renderCelebration, renderStoryPreview, renderProgramsCss } from './templates/index.mjs';
 import { storyPreviewFixture } from './fixtures/story-preview.mjs';
 import { renderRsvp } from './templates/rsvp.mjs';
 import { renderPrivacy } from './templates/privacy.mjs';
@@ -640,8 +640,10 @@ function emit(c, view) {
   }
 
   for (const dir of ['styles', 'js', 'img', 'fonts']) copyDir(path.join(ROOT, 'src', dir), path.join(DIST, dir));
-  // Program renditions are published only with the programs themselves.
-  if (!view.programs) fs.rmSync(path.join(DIST, 'img', 'programs'), { recursive: true, force: true });
+  // Program renditions are published only with the programs themselves; so is the small stylesheet that
+  // carries their proportions.
+  if (view.programs) fs.writeFileSync(path.join(DIST, 'styles', 'programs.css'), renderProgramsCss(view));
+  else fs.rmSync(path.join(DIST, 'img', 'programs'), { recursive: true, force: true });
   if (view.story.published) {
     // Only the derivatives of published images are copied; originals and manifest never are.
     fs.mkdirSync(path.join(DIST, 'img', 'story'), { recursive: true });
