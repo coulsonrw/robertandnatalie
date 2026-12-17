@@ -18,6 +18,7 @@
     "test": "node --test scripts/test.mjs",
     "linkcheck": "node scripts/linkcheck.mjs",
     "images": "node scripts/images.mjs",
+    "programs": "node scripts/programs.mjs",
     "capture:public": "node scripts/capture-public-site.mjs",
     "rsvp:roster": "node backend/scripts/roster-from-sheet.mjs"
   },

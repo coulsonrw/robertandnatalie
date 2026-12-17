@@ -361,7 +361,7 @@ test('P2 #4: RSVP calls to action follow rsvp.mode: outlined "opens soon" until 
   const soonCfg = readConfig(); soonCfg.rsvp.mode = 'coming-soon'; soonCfg.rsvp.opensAt = null;
   const soon = buildWith(soonCfg, { preview: false }); soon.run();
   const idx = ctas(soon.read('index.html'));
-  assert.equal(idx.length, 3, 'header, hero and opened invitation (none in the entry bar while closed)');
+  assert.equal(idx.length, 2, 'header and hero (none in the front page bar until responses open)');
   for (const c of idx) { assert.match(c.cls, /btn-pending/); assert.doesNotMatch(c.cls, /btn-primary/); assert.equal(c.label, 'RSVP opens soon'); }
   assert.match(soon.read('index.html'), /<a class="btn btn-primary" href="#wedding-day">View Wedding Day<\/a>/);
   assert.equal(ctas(soon.read('privacy.html'))[0].label, 'RSVP opens soon');
@@ -375,7 +375,7 @@ test('P2 #4: RSVP calls to action follow rsvp.mode: outlined "opens soon" until 
   const live = readConfig(); live.rsvp.mode = 'live'; live.rsvp.apiBaseUrl = 'https://api.robertandnatalie.wedding';
   const l = buildWith(live, { preview: false }); l.run();
   const lc = ctas(l.read('index.html'));
-  assert.equal(lc.length, 4, 'entry bar, header, hero and opened invitation');
+  assert.equal(lc.length, 3, 'front page bar, header and hero');
   assert.ok(lc.every((c) => c.label === 'RSVP' && !/btn-pending/.test(c.cls)));
   assert.ok(lc.some((c) => /btn-primary/.test(c.cls)));
   fs.rmSync(l.tmp, { recursive: true, force: true });
@@ -433,7 +433,9 @@ test('Details (Rob, 4 Oct 2026): direction A cards render from config, with TBD 
   assert.match(html, /Reception at One O’Clock in the Afternoon/);
   assert.match(html, /<time datetime="2026-12-19T12:00:00-06:00">12:00 p\.m\.<\/time>/);
   assert.match(html, /<time datetime="2026-12-19T13:00:00-06:00">1:00 p\.m\.<\/time>/);
-  assert.doesNotMatch(html, /Two O’Clock|Four O’Clock|(?<!\d)2:00 p\.m\.|(?<!\d)4:00 p\.m\./);
+  // The superseded ceremony and reception times. The wedding program's own text version is left out of the
+  // search: the program Rob supplied lists a 2:00 p.m. buffet.
+  assert.doesNotMatch(html.replace(/<details class="program-text">[\s\S]*?<\/details>/g, ''), /Two O’Clock|Four O’Clock|(?<!\d)2:00 p\.m\.|(?<!\d)4:00 p\.m\./);
   const cards = [...d.matchAll(/<article class="details-card([^"]*)"[\s\S]*?<\/article>/g)].map((m) => ({ full: /--full/.test(m[1]), title: text(m[0].match(/<h3[^>]*>(.*?)<\/h3>/)[1]), body: [...m[0].matchAll(/<p class="details-card-body">(.*?)<\/p>/g)].map((x) => text(x[1])), tbd: (m[0].match(/<span class="tbd-note">(.*?)<\/span>/) || [])[1] ?? null, badgeHidden: /<span class="tbd-badge" aria-hidden="true">TBD<\/span>/.test(m[0]) }));
   assert.deepEqual(cards.map((c) => c.title), ['Dress Code', 'Transport & Parking', 'Contact Us']);
   assert.deepEqual(cards.map((c) => c.tbd), [null, 'Parking and shuttle details TBD.', null]);
@@ -554,6 +556,71 @@ test('IMP-15: only airports with their own non-pending approval are published, e
   assert.match(index, /href="https:\/\/www\.flypensacola\.com\/"/);
   assert.doesNotMatch(index, /Jack Edwards|flyjka\.com|\(JKA\)/);
   fs.rmSync(b.tmp, { recursive: true, force: true });
+});
+
+test('Front page (Rob, 17 Dec 2026): both programs and the corner envelope lead into the site', () => {
+  const b = buildWith(readConfig(), { preview: false }); b.run();
+  const index = b.read('index.html');
+  const celebration = b.read('celebration.html');
+  assert.match(index, /<body class="home" data-start="landing">/);
+  assert.match(celebration, /<body class="home" data-start="site">/);
+  const cards = [...index.matchAll(/<article class="program" id="program-([a-z-]+)">[\s\S]*?<\/article>/g)];
+  assert.deepEqual(cards.map((m) => m[1]), ['pre-wedding-dinner', 'wedding-program']);
+  for (const [card, id] of cards) {
+    assert.match(card, new RegExp(`<a class="program-link" href="#main" data-action="enter" aria-labelledby="program-${id}-title program-${id}-date program-${id}-enter">`), `${id} is one link into the site`);
+    assert.match(card, new RegExp(`srcset="/img/programs/${id}-480\\.webp 480w, /img/programs/${id}-720\\.webp 720w, /img/programs/${id}-960\\.webp 960w, /img/programs/${id}-1200\\.webp 1200w"`));
+    assert.match(card, new RegExp(`<img src="/img/programs/${id}-960\\.jpg" width="960" height="\\d+" alt="[^"]{40,}" decoding="async" fetchpriority="high">`), `${id} has dimensions and alt text`);
+    assert.match(card, /<span>Enter the website<\/span>/, 'a worded cue, not a border alone (PRD HOME-04)');
+    assert.match(card, /<details class="program-text">\s*<summary><span>Read as text/, 'the artwork can be read as text (PRD HOME-01)');
+  }
+  assert.match(cards[1][0], /<dt>2:00 p\.m\.<\/dt><dd><strong>Buffet Opens<\/strong>/);
+  assert.match(index, /<a class="entry-envelope" id="entry-envelope" href="#main" data-action="enter">\s*<span class="entry-envelope-label">Enter the website<\/span>\s*<span class="envelope" id="envelope" aria-hidden="true">/);
+  assert.doesNotMatch(index, /id="seal"|entry-open|data-action="enlarge-invitation"/, 'the opened-invitation stage is gone');
+  assert.match(index, /<link rel="stylesheet" href="\/styles\/programs\.css">/);
+  assert.match(b.read('styles/programs.css'), /\.programs \{ --ratio-sum: 1\.3810; \}\n#program-pre-wedding-dinner \{ --ratio: 0\.6667; \}\n#program-wedding-program \{ --ratio: 0\.7143; \}/);
+  assert.doesNotMatch(celebration, /fetchpriority="high"[^>]*>\s*<\/picture>\s*<\/div>\s*<div class="program-caption">/);
+  assert.equal((celebration.match(/img\/programs\/[a-z-]+-960\.jpg"[^>]* loading="lazy">/g) || []).length, 2, '/celebration.html fetches the programs only if the front page is shown');
+  fs.rmSync(b.tmp, { recursive: true, force: true });
+
+  const off = readConfig(); off.programs.enabled = false;
+  const o = buildWith(off, { preview: false }); o.run();
+  const plain = o.read('index.html');
+  assert.doesNotMatch(plain, /class="programs"|program-link|styles\/programs\.css/);
+  assert.ok(!o.exists('styles/programs.css'));
+  assert.match(plain, /<div class="entry" id="entry" hidden>/);
+  assert.match(plain, /<a class="entry-envelope" id="entry-envelope" href="#main" data-action="enter">/, 'the envelope alone still leads into the site');
+  fs.rmSync(o.tmp, { recursive: true, force: true });
+});
+
+test('Programs (Rob, 17 Dec 2026): the block validates, and its renditions ship only while it is published', () => {
+  const renditions = (id) => [...[480, 720, 960, 1200].map((w) => `img/programs/${id}-${w}.webp`), `img/programs/${id}-960.jpg`];
+  const b = buildWith(readConfig(), { preview: false }); b.run();
+  for (const id of ['pre-wedding-dinner', 'wedding-program']) for (const f of renditions(id)) assert.ok(b.exists(f), `${f} is published`);
+  assert.ok(!b.exists('img/programs/manifest.json') && !fs.readdirSync(path.join(b.dist, 'img', 'programs')).some((f) => f.endsWith('.pdf')), 'the PDFs and the manifest stay in assets/');
+  fs.rmSync(b.tmp, { recursive: true, force: true });
+
+  const unpublished = { 'enabled is false': (c) => { c.programs.enabled = false; }, 'approval is pending': (c) => { c.programs.approval.state = 'pending'; }, 'the block is absent': (c) => { delete c.programs; } };
+  for (const [when, change] of Object.entries(unpublished)) {
+    const cfg = readConfig(); change(cfg);
+    const o = buildWith(cfg, { preview: false }); o.run();
+    assert.ok(!o.exists('img/programs'), `no renditions are published when ${when}`);
+    fs.rmSync(o.tmp, { recursive: true, force: true });
+  }
+
+  const refused = [
+    [(c) => { c.programs.items[1].transcript[2].schedule[0].time = '11:30 AM'; }, /schedule time "11:30 AM" must read like "11:30 a\.m\."/],
+    [(c) => { delete c.programs.items[0].transcript; }, /programs\.items\[pre-wedding-dinner\]: transcript is required/],
+    [(c) => { c.programs.items[0].alt = ' '; }, /programs\.items\[pre-wedding-dinner\]: alt is required/],
+    [(c) => { c.programs.items[0].id = 'no-such-program'; }, /programs\.items\[no-such-program\]: no renditions in assets\/programs\/manifest\.json/],
+    [(c) => { c.programs.items[1].id = c.programs.items[0].id; }, /duplicate id/],
+    [(c) => { delete c.programs.approval; }, /programs: an approval block is required/],
+  ];
+  for (const [change, message] of refused) {
+    const cfg = readConfig(); change(cfg);
+    const x = buildWith(cfg, { preview: false });
+    assert.throws(() => x.run(), message);
+    fs.rmSync(x.tmp, { recursive: true, force: true });
+  }
 });
 
 test('IMP-13: the image pipeline writes metadata-free derivatives at each width without upscaling (skipped without Chromium)', async (t) => {

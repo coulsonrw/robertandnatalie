@@ -1,0 +1,92 @@
+{
+  "widths": [
+    480,
+    720,
+    960,
+    1200
+  ],
+  "programs": {
+    "pre-wedding-dinner": {
+      "source": "assets/programs/pre-wedding-dinner.pdf",
+      "sha256": "dd25513e45306d2fc8eb7da12a18292a225b8b38973ce767fc629a3bb3f69a7b",
+      "pages": 1,
+      "pagePoints": [
+        288,
+        432
+      ],
+      "sizes": [
+        {
+          "w": 480,
+          "h": 720,
+          "webp": "pre-wedding-dinner-480.webp",
+          "bytes": 22228
+        },
+        {
+          "w": 720,
+          "h": 1080,
+          "webp": "pre-wedding-dinner-720.webp",
+          "bytes": 40008
+        },
+        {
+          "w": 960,
+          "h": 1440,
+          "webp": "pre-wedding-dinner-960.webp",
+          "bytes": 59740
+        },
+        {
+          "w": 1200,
+          "h": 1800,
+          "webp": "pre-wedding-dinner-1200.webp",
+          "bytes": 77778
+        }
+      ],
+      "fallback": {
+        "w": 960,
+        "h": 1440,
+        "jpg": "pre-wedding-dinner-960.jpg",
+        "bytes": 124317
+      }
+    },
+    "wedding-program": {
+      "source": "assets/programs/wedding-program.pdf",
+      "sha256": "406a2216eb80ccb97bbcd05514a078b7450a767e24e02ffd7ef9f6dd7e566ac2",
+      "pages": 1,
+      "pagePoints": [
+        360,
+        504
+      ],
+      "sizes": [
+        {
+          "w": 480,
+          "h": 672,
+          "webp": "wedding-program-480.webp",
+          "bytes": 26698
+        },
+        {
+          "w": 720,
+          "h": 1008,
+          "webp": "wedding-program-720.webp",
+          "bytes": 49084
+        },
+        {
+          "w": 960,
+          "h": 1344,
+          "webp": "wedding-program-960.webp",
+          "bytes": 71604
+        },
+        {
+          "w": 1200,
+          "h": 1680,
+          "webp": "wedding-program-1200.webp",
+          "bytes": 96940
+        }
+      ],
+      "fallback": {
+        "w": 960,
+        "h": 1344,
+        "jpg": "wedding-program-960.jpg",
+        "bytes": 133208
+      }
+    }
+  }
+}

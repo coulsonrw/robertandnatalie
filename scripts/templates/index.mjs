@@ -4,8 +4,8 @@ import { storyTimeline } from './storyTimeline.mjs';
 
 
 // The invitation card: live text, one DOM node that the entry script moves between the
-// envelope, the opened stage, the bottom-left keepsake and the dialog (HOME-01, HOME-03).
-function invitationCard(view) {
+// envelope, the bottom-left keepsake and the dialog (HOME-01, HOME-03).
+function invitationCard(view, { priority = true } = {}) {
   const p = view.basePath;
   const [name1, name2] = view.couple.names;
   // The card face is the approved artwork (A2) with its wording removed; every line of text is
@@ -13,7 +13,7 @@ function invitationCard(view) {
   return `<article class="invitation-card" id="invitation-card" aria-labelledby="invitation-title">
     <picture class="frame">
       <source type="image/webp" srcset="${p}/img/invitation-frame-560.webp 560w, ${p}/img/invitation-frame-800.webp 800w, ${p}/img/invitation-frame-1122.webp 1122w" sizes="(min-width: 800px) 760px, 100vw">
-      <img src="${p}/img/invitation-frame-800.jpg" width="1122" height="1402" alt="${esc(view.crestAlt)}" fetchpriority="high" decoding="async">
+      <img src="${p}/img/invitation-frame-800.jpg" width="1122" height="1402" alt="${esc(view.crestAlt)}"${priority ? ' fetchpriority="high"' : ''} decoding="async">
     </picture>
     <div class="invitation-body">
       <h2 class="names" id="invitation-title" role="heading" aria-level="1"><span class="name">${esc(name1)}</span><span class="conj">${esc(view.couple.conjunction)}</span><span class="name">${esc(name2)}</span></h2>
@@ -26,47 +26,110 @@ function invitationCard(view) {
   </article>`;
 }
 
-function entryStage(view) {
+// The front page (Rob, 17 Dec 2026): the programs side by side, each one a link into the site, and the
+// invitation's envelope as a small control in the lower right-hand corner. Every way in is a link to #main
+// that the entry script turns into "show the site"; without the script the programs sit above the site.
+const ENTER_LABEL = 'Enter the website';
+const ENTER_ARROW = '<svg class="icon program-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+
+const programRatio = (pr) => pr.fallback.w / pr.fallback.h;
+const programRatioSum = (programs) => programs.reduce((sum, pr) => sum + programRatio(pr), 0);
+
+// Roughly the width a program is drawn at, for the browser's choice of rendition. It follows --ph in
+// site.css: from 760px up the programs share one height; below that each takes the column.
+function programSizes(pr, programs) {
+  return `(min-width: 760px) calc(min(max(100vh - 290px, 440px), (100vw - 104px) / ${programRatioSum(programs).toFixed(4)}, 800px) * ${programRatio(pr).toFixed(4)}), min(calc(100vw - 40px), 460px)`;
+}
+
+// What the stylesheet cannot work out for itself: each program's width-to-height ratio and their sum, which
+// give programs of different proportions one shared height. Written to styles/programs.css by the build.
+export function renderProgramsCss(view) {
+  const programs = view.programs ?? [];
+  return `/* Written by scripts/build.mjs from assets/programs/manifest.json; see "Front page" in site.css. */
+.programs { --ratio-sum: ${programRatioSum(programs).toFixed(4)}; }
+${programs.map((pr) => `#program-${pr.id} { --ratio: ${programRatio(pr).toFixed(4)}; }`).join('\n')}
+`;
+}
+
+// The text version of a program (PRD HOME-01, NFR-01): the artwork is an image of text.
+function programText(pr) {
+  return pr.transcript.map((b) => [
+    b.heading ? `<h3>${esc(b.heading)}</h3>` : '',
+    b.lines ? `<p>${b.lines.map(esc).join('<br>')}</p>` : '',
+    b.schedule ? `<dl class="program-schedule">${b.schedule.map((row) => `<div><dt>${esc(row.time)}</dt><dd><strong>${esc(row.title)}</strong>${row.text ? `<br>${esc(row.text)}` : ''}</dd></div>`).join('')}</dl>` : '',
+  ].join('')).join('\n          ');
+}
+
+function programCard(view, pr, { eager }) {
   const p = view.basePath;
-  return `<main class="entry" id="entry" aria-label="Invitation" hidden>
+  const id = `program-${esc(pr.id)}`;
+  return `<article class="program" id="${id}">
+        <a class="program-link" href="#main" data-action="enter" aria-labelledby="${id}-title ${id}-date ${id}-enter">
+          <div class="program-frame">
+            <picture>
+              <source type="image/webp" srcset="${pr.sizes.map((s) => `${p}/img/programs/${esc(s.file)} ${s.w}w`).join(', ')}" sizes="${programSizes(pr, view.programs)}">
+              <img src="${p}/img/programs/${esc(pr.fallback.file)}" width="${pr.fallback.w}" height="${pr.fallback.h}" alt="${esc(pr.alt)}" decoding="async"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}>
+            </picture>
+          </div>
+          <div class="program-caption">
+            <h2 class="program-title" id="${id}-title">${esc(pr.title)}</h2>
+            <p class="program-date" id="${id}-date">${esc(pr.dateLabel)}</p>
+            <p class="program-enter" id="${id}-enter"><span>${ENTER_LABEL}</span> ${ENTER_ARROW}</p>
+          </div>
+        </a>
+        <details class="program-text">
+          <summary><span>Read as text<span class="sr-only">: ${esc(pr.title)}</span></span></summary>
+          <div class="program-transcript">
+          ${programText(pr)}
+          </div>
+        </details>
+      </article>`;
+}
+
+// The envelope is decoration inside its link: the invitation it holds is read in the site, from the keepsake,
+// "View the invitation" or "Invitation" in the menu.
+function envelopeLink(view) {
+  const p = view.basePath;
+  return `<a class="entry-envelope" id="entry-envelope" href="#main" data-action="enter">
+        <span class="entry-envelope-label">${ENTER_LABEL}</span>
+        <span class="envelope" id="envelope" aria-hidden="true">
+          <span class="envelope-back"></span>
+          <span class="envelope-liner"></span>
+          <span class="envelope-clip"><span class="envelope-lift" id="envelope-slot"></span></span>
+          <span class="envelope-pocket"></span>
+          <span class="envelope-flap"></span>
+          <span class="seal">
+            <picture class="seal-crest">
+              <source srcset="${p}/img/crest-120.webp" type="image/webp">
+              <img src="${p}/img/crest-64.png" width="34" height="52" alt="" decoding="async">
+            </picture>
+          </span>
+        </span>
+      </a>`;
+}
+
+// `eager` is true on the page that opens with the front page; /celebration.html opens in the site and
+// fetches the programs only if the front page is shown.
+function entryStage(view, { eager }) {
+  const programs = view.programs;
+  return `<div class="entry${programs ? ' has-programs' : ''}" id="entry" hidden>
   <div class="entry-bar">
-    <span class="entry-brand">${esc(view.couple.displayName)}</span>
+    <h1 class="entry-brand">${esc(view.couple.displayName)}</h1>
     <div class="entry-bar-actions">
       <a class="entry-skip" href="#main" data-action="enter">Skip to the wedding details</a>
       ${view.rsvpCta?.open ? rsvpCta(view, { extraClass: 'btn-rsvp' }) : ''}
     </div>
   </div>
   <div class="entry-stage">
-    <div class="entry-scene" id="entry-scene">
-      <div class="envelope" id="envelope">
-        <div class="envelope-back"></div>
-        <div class="envelope-liner"></div>
-        <div class="envelope-clip"><div class="envelope-lift" id="envelope-slot"></div></div>
-        <div class="envelope-pocket"></div>
-        <div class="envelope-flap"></div>
-        <button class="seal" id="seal" type="button" aria-label="Open the invitation" aria-describedby="entry-hint">
-          <picture class="seal-crest" aria-hidden="true">
-            <source srcset="${p}/img/crest-120.webp" type="image/webp">
-            <img src="${p}/img/crest-64.png" width="34" height="52" alt="" decoding="async">
-          </picture>
-        </button>
-      </div>
-      <p class="entry-hint" id="entry-hint">Tap the seal to open your invitation.</p>
-      <p class="entry-glance"><span>${esc(view.longDate)}</span><span class="dot" aria-hidden="true">·</span><span>${esc(view.wedding.destination)}</span></p>
+    <p class="entry-glance"><span>${esc(view.longDate)}</span><span class="dot" aria-hidden="true">·</span><span>${esc(view.wedding.destination)}</span></p>
+    ${programs ? `<section class="programs" aria-label="Programs">
+      ${programs.map((pr) => programCard(view, pr, { eager })).join('\n      ')}
+    </section>` : ''}
+    <div class="entry-dock">
+      ${envelopeLink(view)}
     </div>
-    <div class="entry-open" id="entry-open" hidden>
-      <div class="entry-card-slot" id="entry-card-slot"></div>
-      <div class="entry-open-aside">
-        <p class="entry-enlarge"><button class="text-button" type="button" data-action="enlarge-invitation" aria-haspopup="dialog">Enlarge the invitation</button></p>
-        <div class="actions">
-          <button class="btn btn-primary" type="button" data-action="enter">Continue to the website</button>
-          ${rsvpCta(view, { openClass: 'btn btn-secondary' })}
-        </div>
-      </div>
-    </div>
-    <button class="btn btn-secondary entry-skip-animation" id="entry-skip-animation" type="button" data-action="skip-animation" hidden>Skip animation</button>
   </div>
-</main>`;
+</div>`;
 }
 
 function heroSection(view) {
@@ -331,15 +394,17 @@ function questionsSection(view) {
 </section>`;
 }
 
+// `start` is the view the page opens in: "landing" (the front page, at /) or "site" (/celebration.html).
 export function renderHome(view, { start }) {
   const currentPage = start === 'site' ? 'celebration' : 'index';
-  const body = `${entryStage(view)}
+  const landing = start === 'landing';
+  const body = `${entryStage(view, { eager: landing })}
 <div id="site" class="site">
 <span id="top"></span>
 ${header({ view, currentPage })}
 <main id="main" class="page-home">
 <section class="invitation-section" id="invitation">
-  ${invitationCard(view)}
+  ${invitationCard(view, { priority: !(landing && view.programs) })}
 </section>
 ${heroSection(view)}
 ${thankYouSection(view)}
@@ -370,7 +435,7 @@ ${footer({ view })}
     htmlAttrs: storyOn ? 'data-draw="scrub"' : '',
     headExtra: sketchPreload,
     body, canonicalPath: '/',
-    stylesheets: storyOn ? ['/styles/story.css'] : [],
+    stylesheets: [...(view.programs ? ['/styles/programs.css'] : []), ...(storyOn ? ['/styles/story.css'] : [])],
     scripts: storyOn ? ['/js/story.js'] : [],
   });
 }
@@ -381,5 +446,5 @@ function storySketchPreloads(view) {
   return urls.map((href) => `<link rel="preload" href="${p}${href}" as="fetch" crossorigin>`).join('\n');
 }
 
-export function renderIndex(view) { return renderHome(view, { start: 'closed' }); }
+export function renderIndex(view) { return renderHome(view, { start: 'landing' }); }
 export function renderCelebration(view) { return renderHome(view, { start: 'site' }); }
