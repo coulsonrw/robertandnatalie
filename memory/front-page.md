@@ -1,7 +1,7 @@
 ---
 title: Front page
 updated: 2026-12-17
-verified_against: 8b1db9258f89e8ef16b4bbbaf33e39d4910c7fde
+verified_against: 0841d21f85d9095ddead79921f3bfdc9e4df830c
 related:
   - scripts/templates/index.mjs
   - scripts/templates/layout.mjs
@@ -56,6 +56,7 @@ On 17 December 2026 Rob asked for the two programs to be shown prominently when 
 - The wedding program's text version lists a 2:00 p.m. buffet. The Details test that guards against the superseded 2:00 and 4:00 start times leaves the program text versions out of its search for that reason.
 - The wedding program calls the ceremony venue "St. Francis on the Point Church, at the Chapel"; the site says "Saint Francis Chapel". The artwork is shown as supplied. Nobody has ruled on which is right.
 - Do not put `defer`, `async` or `type="module"` on `site.js`. Safari runs a deferred script before the stylesheets have loaded ([WebKit bug 209261](https://bugs.webkit.org/show_bug.cgi?id=209261)). While `site.js` was deferred, about one first visit in three in WebKit 26 and 27 measured an unstyled page: the bar at the top of the front page and the site header came out 240px tall, and the invitation sat above the corner envelope. A reload put it right. The script had been deferred since the site was rebuilt in September 2026. `npm test` guards the script tag. This was measured in Playwright's WebKit builds; no iPhone or Mac was available to confirm it on a device.
-- `--header-h` is also the header's own minimum height, so `setHeaderHeight()` removes the property before it measures. Without that, every window resize made the header 1px taller, in every browser.
+- `--header-h` is the header's own minimum height and the height of the bar at the top of the front page. So `setHeaderHeight()` removes the property before it measures, and does nothing while the header is hidden with the site (on the front page). Without the first, every resize made the header 1px taller. Without the second, a resize on the front page set it to 0: the bar shrank from 69px to 45px, and the site header was 45px tall instead of 70px once the guest entered. Both were in every browser.
+- A phone's browser sends a resize when its toolbar hides or shows as the page scrolls, so on a phone a resize is an everyday event. Since the programs were added the front page scrolls on every phone; before, it fitted the screen on all but the smallest. `npm test` runs `site.js` against a stand-in for the header to guard both measurements. The resize was sent from the test browsers; it was not confirmed on a phone.
 - Before `site.js` runs, the browser paints the site and not the front page, because the script is what shows the front page. On a slow connection the script waits behind the Our Story preloads, so the site can show for a few seconds first. The old envelope page behaved the same way. Rob asked for the preloads to be left alone.
 - `npm run proofs` and `npm run audit` still script the old flow (click `#seal`, then "Continue to the website") and fail at that first click. Neither is part of CI. The images in `docs/proofs/` and `docs/evidence/` still show the old envelope page.
