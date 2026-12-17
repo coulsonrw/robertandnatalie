@@ -1,7 +1,7 @@
 ---
 title: Front page
 updated: 2026-12-17
-verified_against: 03f2b696f3233d47fb408c19d45e4a6c38857138
+verified_against: 86febf251428a95be3ea366115cf50e0518a4ccb
 related:
   - scripts/templates/index.mjs
   - scripts/templates/layout.mjs
@@ -60,4 +60,6 @@ On 17 December 2026 Rob asked for the two programs to be shown prominently when 
 - A phone's browser sends a resize when its toolbar hides or shows as the page scrolls, so on a phone a resize is an everyday event. With the programs the front page is 1340px to 1659px tall at phone widths, so it scrolls on a phone; before, it fitted the screen of an iPhone 14 and a 15 Pro Max and scrolled only on an iPhone SE. `npm test` runs `site.js` against a stand-in for the header to guard both measurements. The resize was sent from the test browsers; it was not confirmed on a phone.
 - From 900 to about 925px wide the menu wraps onto a second row once the web font is in, and the header is 94px tall. If `site.js` measures before the web font arrives, `--header-h` stays at 69px until the next resize, and a link to a section stops 24px higher than it should (the section's heading still shows). At 912px wide Firefox did this on nearly every load, and Chromium and WebKit on some. It was the same while `site.js` was deferred. It is not fixed.
 - Before `site.js` runs, the browser paints the site and not the front page, because the script is what shows the front page. On a slow connection the script waits behind the Our Story preloads, so the site can show for a few seconds first. The old envelope page behaved the same way. Rob asked for the preloads to be left alone.
+- Since `site.js` stopped being deferred, Chromium fetches it ahead of five images further down the page instead of after them. Throttled to fast 3G at 1440px wide, the front page took over at 6.3 seconds instead of 11.2, those images arrived about 0.7 seconds later, and the page finished loading at the same time (11.6 seconds), with the same requests and bytes. This was measured in Chromium only, with the DevTools throttle and a local server.
+- To time a page load, use a server that sends the live site's `Cache-Control: max-age=600`. `scripts/serve.mjs` sends `no-store`. With that header and the DevTools network throttle, Chromium downloads the three stylesheets twice on a page where `site.js` is not deferred, which adds about 62 kB and makes the load look slower than it is. With the live header it downloads them once.
 - `npm run proofs` and `npm run audit` still script the old flow (click `#seal`, then "Continue to the website") and fail at that first click. Neither is part of CI. The images in `docs/proofs/` and `docs/evidence/` still show the old envelope page.
