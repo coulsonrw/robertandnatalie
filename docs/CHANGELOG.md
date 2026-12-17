@@ -1,5 +1,12 @@
 # Change log
 
+## Repository changes (17 December 2026)
+
+| Change | Instruction or reason | Affected requirements | Approvals reopened |
+|---|---|---|---|
+| The front page shows the two programs Rob supplied: the pre-wedding dinner invitation (Friday 18 December) and the wedding program (Saturday 19 December), side by side from 760px wide and stacked on a phone. Each is a link into the website and has a "Read as text" version. The envelope is a small control in the lower right-hand corner (at the right of a bar along the foot of the screen below 1200px wide): hover or keyboard focus opens it and a click enters the website. The opened-invitation stage is gone; the invitation is still read in the site from the keepsake, "View the invitation" and "Invitation" in the menu. The front page and the site are two entries in the browser's history, so Back returns to the programs. The main site content is unchanged. | Rob: show the two programs prominently when the URL loads; make the envelope smaller and move it to the lower right-hand corner as a hover and click; a click on either program takes the visitor to the main part of the website. | HOME-01, HOME-03, HOME-04, NFR-01, NFR-03 | None. New block `config.programs` is `draft`: the captions, alternative text and text versions were written from the artwork and wait for the owners |
+| The program PDFs are kept in `assets/programs/` and published as WebP renditions at 480, 720, 960 and 1200px wide with a 960px JPEG fallback (`npm run programs`). | Fast loading on a phone and a sharp image on a large screen. | NFR-01 (transfer budget) | None |
+
 ## Repository changes (14 October 2026)
 
 | Change | Instruction or reason | Affected requirements | Approvals reopened |

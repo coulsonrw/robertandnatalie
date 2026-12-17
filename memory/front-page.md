@@ -1,0 +1,57 @@
+---
+title: Front page
+updated: 2026-12-17
+verified_against: 8148affc09f39a4629409ee63ca2ac865653647d
+related:
+  - scripts/templates/index.mjs
+  - src/js/site.js
+  - src/styles/site.css
+  - scripts/programs.mjs
+  - scripts/build.mjs
+  - scripts/test.mjs
+  - assets/programs/manifest.json
+  - content/site.config.json
+---
+
+# Front page
+
+On 17 December 2026 Rob asked for the two programs to be shown prominently when a guest loads the URL, each one a way into the site, and for the envelope to be made smaller and moved to the lower right-hand corner as a hover-and-click control.
+
+## What a guest gets
+
+- `/` opens on the front page. The pre-wedding dinner invitation and the wedding program sit side by side from 760px wide and are stacked below that.
+- Each program is one link into the site (`a.program-link`, `data-action="enter"`). Under the artwork are its title and date, a worded "Enter the website" cue, and a "Read as text" `<details>`.
+- The envelope (`a#entry-envelope`) floats in the lower right-hand corner from 1200px wide. Below that it sits at the right of an opaque bar pinned to the foot of the screen (`.entry-dock`), and the page scrolls under the bar.
+- Hover (only where the device can hover) or keyboard focus sets `--open: 1` on the envelope, which folds the flap back and lifts the invitation. A click enters the site.
+- The opened-invitation stage is gone. The invitation is read in the site: the keepsake (from 1256px wide), "View the invitation" in the hero, and "Invitation" in the menu.
+- The bar at the top keeps "Skip to the wedding details", and RSVP once responses are live.
+
+## How the views work
+
+- `body[data-entry-state]` is `inline` until `site.js` runs, then `landing`, `site` or `dialog`.
+- `body[data-start]` says where a page starts: `landing` on `/`, `site` on `/celebration.html`.
+- Entering the site pushes a history entry (`{ rn: 'site' }`). Back returns to the programs, Forward re-enters, and a reload stays where the guest was. Nothing is kept in `sessionStorage` any more.
+- A fragment that names an element on the page (`/#details`) opens the site. `/?envelope=1` forces the front page.
+- Without JavaScript the programs sit at the top of the page, above the site. The top bar and the envelope are hidden.
+
+## Layout
+
+- The programs share one height, `--ph`, set in `src/styles/site.css` under "Front page". It is the height left on the screen, capped at 800px and by the width of the row.
+- On a short screen `--ph` lets the "Read as text" line fall below the fold before it shrinks the programs under 500px. It never goes under 400px; past that the page scrolls.
+- From 760px wide and under 790px tall, the date line is hidden to give its room to the programs.
+- The build writes `dist/styles/programs.css` from `assets/programs/manifest.json`. It holds each program's width-to-height ratio (`--ratio`) and their sum (`--ratio-sum`). The site's content security policy allows only same-origin stylesheets, so the ratios cannot be inline styles.
+
+## Changing a program
+
+1. Replace the PDF in `assets/programs/`. Both are one page, a full-page image with no text layer.
+2. Run `npm run programs`. It needs `pdftoppm` (poppler-utils) and `ffmpeg`. It writes the WebP and JPEG renditions into `src/img/programs/` and updates `assets/programs/manifest.json`.
+3. Update the program's entry in `programs.items` in `content/site.config.json`: `title`, `date`, `alt`, and `transcript` (the text version). The build fails without them.
+4. Setting `programs.enabled` to false takes both programs off the front page and leaves the envelope on its own in the middle.
+
+## Gotchas
+
+- `programs.approval.state` is `draft`. The captions, alternative text and text versions were written from the artwork and wait for the owners. Do not approve them on the owners' behalf.
+- The wedding program's text version lists a 2:00 p.m. buffet. The Details test that guards against the superseded 2:00 and 4:00 start times leaves the program text versions out of its search for that reason.
+- The wedding program calls the ceremony venue "St. Francis on the Point Church, at the Chapel"; the site says "Saint Francis Chapel". The artwork is shown as supplied. Nobody has ruled on which is right.
+- Before `site.js` runs, the browser paints the site and not the front page, because the script is what shows the front page. On a slow connection the deferred script waits behind the Our Story preloads, so the site can show for a few seconds first. The old envelope page behaved the same way. Rob asked for the preloads and the page shell to be left alone in this change.
+- `npm run proofs` and `npm run audit` still script the old flow (click `#seal`, then "Continue to the website") and fail at that first click. Neither is part of CI. The images in `docs/proofs/` and `docs/evidence/` still show the old envelope page.
